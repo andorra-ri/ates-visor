@@ -34,7 +34,7 @@
           <em>{{ t('route.fields.orientation') }}</em>
           <OrientationPicker v-model="filters.orientation" />
         </div>
-        <p class="description-block">{{t('route.fields.orientation_description') }}</p>
+        <p class="description-block">{{ t('route.fields.orientation_description') }}</p>
       </li>
     </TableList>
   </Dropdown>
@@ -65,14 +65,17 @@ const props = defineProps<{
   routes: ListRoute[],
 }>();
 
+const ORIENTATIONS: Orientation[] = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+
 const filters = defineModel<RouteFilters>({ required: true });
 
 const options = computed(() => {
+  const roundToLowerHundred = (number: number): number => Math.floor(number / 100) * 100;
   const roundToUpperHundred = (number: number): number => Math.ceil(number / 100) * 100;
   const zones = [...new Set(props.routes.map(route => route.zone))].sort();
   const elevations = props.routes.map(route => route.elevation);
   const elevation = elevations.length ? {
-    min: roundToUpperHundred(Math.min(...elevations)),
+    min: roundToLowerHundred(Math.min(...elevations)),
     max: roundToUpperHundred(Math.max(...elevations)),
     interval: 100,
     'tooltip-formatter': (value: number) => `${value}m`,
@@ -86,11 +89,12 @@ watch(options, ({ elevation }) => {
 
 const activeFilters = computed(() => {
   const { grades, zone, elevation, orientation } = filters.value;
-  const { min = -Infinity, max = Infinity } = options.value.elevation || {};
+  const elevationRange = options.value.elevation;
   const gradesSelected = !!grades.length;
   const zoneSelected = !!zone.length;
-  const elevationSelected = +(elevation[0] !== min || elevation[1] !== max);
-  const orientationSelected = !!orientation.length;
+  const elevationSelected = !!elevationRange
+    && (elevation[0] !== elevationRange.min || elevation[1] !== elevationRange.max);
+  const orientationSelected = ORIENTATIONS.some(o => !orientation.includes(o));
   return +gradesSelected + +zoneSelected + +elevationSelected + +orientationSelected;
 });
 
@@ -99,7 +103,7 @@ const clear = () => {
   filters.value.grades = [];
   filters.value.zone = [];
   filters.value.elevation = [min, max];
-  filters.value.orientation = [];
+  filters.value.orientation = [...ORIENTATIONS];
 };
 
 const { t } = useI18n();
